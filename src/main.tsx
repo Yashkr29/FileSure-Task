@@ -2,6 +2,8 @@ import { createRoot } from 'react-dom/client'
 import { loadFilings } from './loadFilings'
 import Overview from './Overview'
 import Financials from './Financials'
+import Timeline from './Timeline'
+import Records from './Records'
 import '@fontsource-variable/manrope'
 import '@fontsource/instrument-serif/latin-400-italic.css'
 import './index.css'
@@ -14,6 +16,8 @@ function start() {
     root.render(<main>
       <Overview data={data}/>
       <Financials data={data}/>
+      <Timeline data={data}/>
+      <Records data={data}/>
     </main>)
   }).catch((error: unknown) => {
     root.render(<main className="wrap py-16" role="alert">

@@ -99,6 +99,81 @@ small { font-size:13px; color:var(--muted); font-weight:500 }
   * { transition:none!important }
 }
 
+select, .download, .pages button, .more {
+  border:1px solid var(--line); padding:10px 17px; border-radius:25px; background:white; font-weight:700; font-size:13px
+}
+select { cursor:pointer; padding-right:26px }
+.journey { grid-template-columns: .85fr 1.5fr; align-items:start }
+.story { background:linear-gradient(130deg,#0c1930 20%,#153769); color:#f4f8ff; padding:30px }
+.story svg { color:#9bc8ff }
+.story h3 { color:white; font-weight:550; font-size:35px; margin:20px 0 12px }
+.story p { color:#e2ebff; font-size:15px; line-height:1.75; margin-top:9px }
+.people { margin-top:18px; padding:0 24px }
+.people > div { display:flex; align-items:center; gap:15px; padding:21px 0 }
+.people > div + div { border-top:1px solid var(--line) }
+.people b { display:block; font-size:15px; margin-top:5px }
+.people svg { color:var(--blue); width:21px; flex-shrink:0 }
+.years, .list { padding:4px 28px; min-width:0 }
+.years > small { display:block; padding:18px 0 }
+summary { display:flex; align-items:center; gap:18px; font-size:14px; font-weight:600; padding:17px 0; list-style:none }
+summary::-webkit-details-marker { display:none }
+summary:hover, .more:hover, .pages button:enabled:hover, .download:hover { color:var(--blue) }
+summary svg { flex-shrink:0; width:19px; height:19px }
+summary svg:last-child { margin-left:auto; transition:transform .2s; color:var(--muted) }
+details[open] > summary svg:last-child { transform:rotate(180deg) }
+details + details, .year, .pages, .source { border-top:1px solid var(--line) }
+details[open] { padding-bottom:15px }
+.year summary { position:relative; padding-left:25px }
+.year summary:before { content:''; width:10px; height:10px; position:absolute; left:2px; border-radius:100%; background:#386eef; box-shadow:0 0 0 4px #eaf1ff }
+.year b { font-size:16px; letter-spacing:-.03em }
+.year small { font-size:12px; margin-left:5px }
+.year article { padding:7px 18px; margin-left:6px; border-left:2px solid #dce6f8; font-size:14px; color:var(--muted) }
+.year article small { margin:0 }
+.year h4 { color:#11203a; font-size:15px; font-weight:700; margin:4px 0 }
+.more { margin-block:10px }
+.finding summary { padding-block:21px }
+.finding b { font-size:15px }
+.finding summary div { flex:1 }
+.finding p, .source p { font-size:13px; color:var(--muted); font-weight:500; margin-top:4px }
+.finding small { font-size:12px; font-weight:750 }
+.green { color:#007356 }
+pre { overflow:auto; background:#f2f6fb; border-radius:14px; font-size:13px; padding:16px; max-height:300px; white-space:pre-wrap; overflow-wrap:anywhere }
+.download, .search, .pages, footer .wrap, footer a { display:flex; align-items:center; gap:10px }
+.search { padding:20px 0; color:var(--muted); font-size:14px }
+.search input { width:100%; min-width:0; padding:4px }
+.search input::placeholder { color:var(--muted) }
+.source b { width:15% }
+.source span { flex:1 }
+.pages { padding:16px 0 }
+.pages small { margin-right:auto }
+footer { margin-top:64px; background:#09162d; color:white; padding:34px 0 }
+footer .wrap { justify-content:space-between; flex-wrap:wrap; font-size:13px }
+footer p { color:#c1d1e6 }
+@media(max-width:850px) {
+  .journey { grid-template-columns:100% }
+  .story { padding:22px }
+  .story h3 { margin-top:4px }
+  .people > div { padding:15px 0 }
+}
+@media(max-width:600px) {
+  .list, .years { padding:2px 15px }
+  summary { font-size:13px; gap:10px }
+  .year summary { padding-left:18px }
+  .year b { font-size:14px }
+  .year summary:before { width:7px; height:7px; box-shadow:0 0 0 3px #eaf1ff }
+  .finding summary { display:grid; grid-template-columns:20px 1fr 18px; align-items:start; gap:6px }
+  .finding small { grid-row:2; grid-column:2 }
+  .finding summary svg:last-child { grid-row:1; grid-column:3 }
+  .source summary { display:grid; grid-template-columns:1fr 18px; gap:4px }
+  .source b { width:auto }
+  .source span, .source small { grid-column:1 }
+  .source summary svg { grid-column:2; grid-row:1/4 }
+  .pages button { padding:7px 10px; font-size:12px }
+  .search { font-size:13px }
+  footer .wrap { display:grid; gap:16px }
+}
+
+
 @media(max-width:389px) {
   .metric h2 { font-size:11px }
   .metric { padding:12px 10px }
