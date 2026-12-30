@@ -88,9 +88,9 @@ function Years({ data, entries }: { data: Report, entries:Filing[] }) {
   for (const f of entries) {
     if (forms.length && !forms.includes(f.form ?? '')) continue
     const year = f.filed?.slice(0, 4) ?? 'Undated'
-    const entries = groups.get(year) ?? []
-    entries.push(f)
-    groups.set(year, entries)
+    const group = groups.get(year) ?? []
+    group.push(f)
+    groups.set(year, group)
   }
   const review = new Set(data.issues.filter(i => i.code !== 'duplicate').flatMap(i => i.rows))
   const selected = new Map<number, string>()

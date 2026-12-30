@@ -20,15 +20,15 @@ function pageOfYears(data: Report, offset: number) {
       : account.unusual ? 'Check figures' : account.revised ? 'Revised' : 'Reported'
     points.push({ label, account, revenue: account?.revenueInr ?? null, profit: account?.profitInr ?? null, status })
   }
-  return { points, older: end - first >= 12 }
+  return points
 }
 
-function Table({ points }: { points: Point[] }) {
+function Table({ points, selected }: { points: Point[], selected: string }) {
   return <div className="panel overflow-auto" tabIndex={0}>
     <table>
       <caption className="sr-only">Reported accounts in rupees by financial year</caption>
       <thead><tr>{['Financial year', 'Revenue', 'Profit / loss', 'Margin', 'Filing', 'Status'].map(h => <th key={h}>{h}</th>)}</tr></thead>
-      <tbody>{points.map(({ label, account: a, status }) => <tr key={label}>
+      <tbody>{points.map(({ label, account: a, status }) => <tr key={label} aria-current={label === selected ? 'true' : undefined}>
         <th scope="row">{label}</th>
         <td>{money(a?.revenueInr, true)}</td>
         <td className={(a?.profitInr ?? 0) < 0 ? 'loss' : ''}>{money(a?.profitInr, true)}</td>
@@ -49,7 +49,7 @@ export default function Financials({ data }: { data: Report }) {
   const first = data.accounts[0].year
   const last = data.accounts[data.accounts.length - 1].year
   const year = choice ?? last
-  const { points } = pageOfYears(data, Math.floor((last - year) / 12) * 12)
+  const points = pageOfYears(data, Math.floor((last - year) / 12) * 12)
   const point = points.find(p => p.label === yearLabel(year))!
   const a = point.account
   const margin = a?.marginPercent
@@ -101,7 +101,7 @@ export default function Financials({ data }: { data: Report }) {
         </div>
       </div>
     </div>
-    {table ? <Table points={points}/> : <Suspense fallback={<p role="status">Loading charts…</p>}>
+    {table ? <Table points={points} selected={point.label}/> : <Suspense fallback={<p role="status">Loading charts…</p>}>
       <Charts points={points} selected={point.label}/>
     </Suspense>}
     <div className="notes">

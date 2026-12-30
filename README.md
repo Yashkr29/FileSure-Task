@@ -1,13 +1,17 @@
 # FileSure company story
 
-The dashboard tells the story of the fictional company in `public/data/filings.json`. It uses React, TypeScript, Vite, Tailwind and Recharts. Fonts and the illustrative AI-generated warehouse image are served locally. No backend is required.
+Explore the fictional company in `public/data/filings.json` through a short interactive story. The app uses React, TypeScript, Vite, Tailwind and Recharts. Fonts and AI-generated conceptual illustrations are served locally. No backend is required.
 
-## Explore the dashboard
+![Desktop preview of the company story and four illustrated chapters](docs/overview.webp)
 
-- Open a metric's question mark for a plain-language definition and exact rupee values. Cr means crore.
-- Switch between charts and the exact INR table. The amber markers identify values worth checking. Missing years stay blank.
-- Filter the timeline and expand a filing year to compare the submission dates with the financial years.
-- Expand a data quality finding to see the source records. Search all original filings by ID, form, year or date, or download the unchanged JSON.
+[View the mobile layout](docs/mobile.webp)
+
+## Explore the story
+
+- Use the plus buttons on the packaging illustration to see incorporation and funding details.
+- Choose any chapter, expand a filing year, or switch to all filing years. Progress counts distinct chapters displayed during this visit, including the first open chapter. Nothing is locked.
+- Choose a financial year for its figures and explicitly tagged filings. Switch between charts and the exact INR table. Amber markers identify values worth checking. Missing years stay blank.
+- In Filing Explorer, filter by status and investigate the original values and how they were handled. Search the source filings by ID, form, year or date, or download the unchanged JSON.
 
 Replace the public JSON with a compatible file to explore another company. The hero illustration is static. Only use data intended for public access when publishing the site.
 
@@ -27,6 +31,7 @@ npm run dev
 1. `src/loadFilings.ts` fetches the file at runtime. The input must be a JSON object with a filings array. The loader rejects invalid responses and enforces a 10 MiB limit while streaming. Processing accepts up to 50,000 rows. These are browser resource limits chosen for the project. Parsing and analysis run on the main thread.
 2. `src/normalize.ts` keeps the source array intact. Each normalized filing has an index into it. Amounts use INR, with decimal units shifted to paise before conversion. Unknown units, unsafe amounts and missing fields yield null values and issues. Dates accept YYYY-MM-DD and DD/MM/YYYY. A fiscal year like 2024-25 is stored by its start year.
 3. `src/processFilings.ts` sorts timeline events by filing date and financial accounts separately by fiscal year. It returns the source rows, normalized filings, timeline, selected accounts, missing years, metrics and issues. Issue rows are zero-based source positions.
+4. `src/journey.ts` groups events by filing year. Chapter boundaries use the earliest dated record, a first profitable account, a subsequent loss or intervening director departure, and a return to profit. Flagged outliers do not establish these milestones. The chapter titles are editorial interpretations. Records without usable dates remain accessible from the full list.
 
 ## Decisions
 
