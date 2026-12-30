@@ -143,11 +143,11 @@ details[open] { padding-bottom:15px }
 .year article small { margin:0 }
 .year h4 { color:var(--forest); font-size:15px; font-weight:700; margin:4px 0 }
 .more { margin-block:10px }
-.finding summary { padding-block:21px }
-.finding b { font-size:15px }
-.finding summary div { flex:1 }
-.finding p, .source p { font-size:13px; color:var(--muted); font-weight:500; margin-top:4px }
-.finding small { font-size:12px; font-weight:750 }
+
+
+
+
+
 .green { color:var(--moss) }
 pre { overflow:auto; background:#eaf0e5; border-radius:14px; font-size:13px; padding:16px; max-height:300px; white-space:pre-wrap; overflow-wrap:anywhere }
 .download, .search, .pages, footer .wrap, footer a { display:flex; align-items:center; gap:10px }
@@ -173,9 +173,9 @@ footer p { color:#d3e6d5 }
   .year summary { padding-left:18px }
   .year b { font-size:14px }
   .year summary:before { width:7px; height:7px; box-shadow:0 0 0 3px #eaf0e5 }
-  .finding summary { display:grid; grid-template-columns:20px 1fr 18px; align-items:start; gap:6px }
-  .finding small { grid-row:2; grid-column:2 }
-  .finding summary svg:last-child { grid-row:1; grid-column:3 }
+
+
+
   .source summary { display:grid; grid-template-columns:1fr 18px; gap:4px }
   .source b { width:auto }
   .source span, .source small { grid-column:1 }
@@ -246,5 +246,31 @@ tbody tr:last-child > * { border:0 }
   .figures > div + div { padding:14px 0 0; border-left:none; border-top:1px solid var(--line) }
   .figures strong { grid-area:1/2/3/3; font-size:clamp(18px,5vw,24px); text-align:right }
   .fy-header small { width:100%; font-size:11px }
+}
+.findings { display:grid; gap:18px; grid-template-columns:repeat(3,minmax(0,1fr)); align-items:start }
+.finding { padding:24px; box-shadow:0 4px 0 #36502b0a; transition:box-shadow .2s }
+.finding:has(button[aria-expanded=true]) { box-shadow:0 0 0 2px #739359 }
+.status { display:inline-flex; align-items:center; border-radius:30px; gap:7px; font-size:12px; font-weight:750; padding:6px 12px }
+.resolved { background:#e6f1da; color:#315c30 }
+.missing { background:#ecece5; color:#525549 }
+.review { background:#ffecd3; color:#874505 }
+.finding h3 { margin:18px 0 6px; font-size:21px; line-height:1.18 }
+.finding p, .source p { font-size:14px; line-height:1.65; color:var(--muted) }
+.finding > p { min-height:4.95em }
+.finding > button { margin-top:12px; display:flex; justify-content:space-between; align-items:center; font-weight:750; width:100%; padding-top:16px; font-size:14px; border-top:1px solid var(--line) }
+.finding > button:hover { color:var(--moss) }
+.finding > button[aria-expanded=true] svg { transform:rotate(180deg) }
+.evidence { animation:appear .24s ease-out }
+.evidence h4 { font-size:15px; font-weight:800; margin:18px 0 8px }
+.original { background:#f4f5ed; border-radius:14px; margin:10px 0; padding:14px; font-size:14px }
+.original p { font-size:13px }
+.original summary { padding:12px 0 0; font-size:13px }
+.original pre { padding:4px; margin-top:10px; font-size:12px }
+@media(max-width:1050px) { .findings { grid-template-columns:repeat(2,minmax(0,1fr)) } }
+@media(max-width:700px) {
+  .findings { grid-template-columns:100%; gap:12px }
+  .finding { padding:20px }
+  .finding h3 { margin-top:13px }
+  .finding > p { min-height:0 }
 }
 

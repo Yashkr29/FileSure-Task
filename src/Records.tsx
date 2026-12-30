@@ -22,25 +22,58 @@ function Raw({ row }: { row: unknown }) {
   return <pre>{json}</pre>
 }
 
+const actions: Record<Issue['code'],string> = {
+  'duplicate': 'We standardized the dates and counted the matching records once. Both originals are available below.',
+  'revised': 'We used the account explicitly marked Revised and kept the earlier figures for reference.',
+  'missing-year': 'We left a gap in both charts. No zero or estimated value was added.',
+  'unusual-amount': 'We kept the amounts in the reported unit and marked them on the charts. Only the source documents can confirm the unit.',
+  'possible-loan-chronology': 'We kept both dates. A shared lender and amount cannot establish loan identity, so no debt balance was inferred.',
+  'conflict': 'All conflicting rows remain visible and are excluded from the calculations.',
+  'ambiguous-year': 'No version was selected for this year. The accounts require review.',
+  'invalid': 'We flagged the affected record and kept its original contents for review.',
+}
+
+function statusOf(issue: Issue) {
+  if (issue.code === 'duplicate' || issue.code === 'revised') return 'Resolved'
+  return issue.code === 'missing-year' ? 'Missing Data' : 'Needs Verification'
+}
+
 function Finding({ issue, data }: { issue: Issue, data: Report }) {
   const [open, setOpen] = useState(false)
-  const [limit, setLimit] = useState(5)
-  const resolved = issue.code === 'duplicate' || issue.code === 'revised'
-  const missing = issue.code === 'missing-year'
+  const [limit, setLimit] = useState(4)
+  const status = statusOf(issue)
+  const resolved = status === 'Resolved'
+  const missing = status === 'Missing Data'
   const Icon = resolved ? CheckCircle2 : missing ? CircleDashed : TriangleAlert
-  return <details className="finding" onToggle={e => setOpen(e.currentTarget.open)}>
-    <summary>
-      <Icon className={resolved ? 'green' : missing ? '' : 'amber'}/>
-      <div><b>{titles[issue.code]}</b><p>{issue.message}</p></div>
-      <small className={resolved ? 'green' : missing ? '' : 'amber'}>{resolved ? 'Resolved' : missing ? 'Unavailable' : 'Review'}</small>
-      <ChevronDown/>
-    </summary>
-    {missing && <p className="p-5">No zero or estimated value was added. The charts leave this year blank.</p>}
-    {open && <div className="grid gap-3 sm:grid-cols-2">
-      {issue.rows.slice(0, limit).map(i => <Raw key={i} row={data.source[i]}/>)}
-      {issue.rows.length > limit && <button className="more" onClick={() => setLimit(limit + 5)}>More records</button>}
+  const original = issue.rows.slice(0, limit).map(index => record(data.source[index]))
+  const problem = issue.code === 'duplicate' ? 'The same filing appears with two date formats or equivalent values.'
+    : issue.code === 'revised' ? 'More than one set of accounts covers the same financial year.'
+    : issue.message
+  return <article className="finding panel">
+    <span className={'status ' + (resolved ? 'resolved' : missing ? 'missing' : 'review')}><Icon size={15}/>{status}</span>
+    <h3>{titles[issue.code]}</h3>
+    <p>{problem}</p>
+    <button aria-expanded={open} onClick={() => setOpen(!open)}>
+      {open ? 'Close details' : 'Investigate'} <ChevronDown size={16}/>
+    </button>
+    {open && <div className="evidence">
+      <h4>As filed</h4>
+      {missing && <p>No accounts supplied for this financial year.</p>}
+      {original.map((f,i) => <div key={issue.rows[i]} className="original">
+        <b>{text(f.id) ?? 'Row ' + (issue.rows[i] + 1)} · {text(f.form) || 'Unknown form'} {text(f.note)}</b>
+        <p>{text(f.filed) || 'Date unavailable'} {text(f.financial_year) && ' · FY ' + text(f.financial_year)}</p>
+        {['revenue', 'profit', 'amount_inr', 'lender'].map(field => {
+          const value = f[field]
+          if (typeof value !== 'number' && typeof value !== 'string') return null
+          const unit = field === 'amount_inr' ? 'INR' : field === 'lender' ? '' : text(f.unit)
+          return <p key={field}>{field === 'amount_inr' ? 'Amount' : field[0].toUpperCase() + field.slice(1)} · {value} {unit}</p>
+        })}
+        <details><summary>Original JSON <ChevronDown/></summary><Raw row={data.source[issue.rows[i]]}/></details>
+      </div>)}
+      {issue.rows.length > limit && <button className="more" onClick={() => setLimit(limit + 4)}>More records</button>}
+      <h4>How it was handled</h4><p>{actions[issue.code]}</p>
     </div>}
-  </details>
+  </article>
 }
 
 function record(row: unknown) {
@@ -100,21 +133,27 @@ function Sources({ data }: { data: Report }) {
 }
 
 export default function Records({ data }: { data: Report }) {
-  const [limit, setLimit] = useState(10)
+  const [limit, setLimit] = useState(6)
+  const [filter, setFilter] = useState('All findings')
+  const issues = filter === 'All findings' ? data.issues : data.issues.filter(i => statusOf(i) === filter)
   return <>
     <section className="wrap" id="data-quality">
-      <div className="section-head"><h2>Data <em>quality</em></h2>
-        <small>INR amounts · 1 Cr = 1 crore = 100 lakh</small>
+      <div className="section-head">
+        <h2>Filing <em>Explorer</em></h2>
+        <select aria-label="Filter findings" value={filter} onChange={e => { setFilter(e.target.value); setLimit(6) }}>
+          {['All findings', 'Resolved', 'Missing Data', 'Needs Verification'].map(name =>
+            <option key={name} value={name}>{name} ({name === 'All findings' ? data.issues.length : data.issues.filter(i => statusOf(i) === name).length})</option>)}
+        </select>
       </div>
-      <div className="panel list">
-        {!data.issues.length && <p className="py-5">No issues detected in the supplied records.</p>}
-        {data.issues.slice(0, limit).map((issue, i) => <Finding key={i} issue={issue} data={data}/>)}
-        {data.issues.length > limit && <button className="more" onClick={() => setLimit(limit + 10)}>More findings</button>}
+      {!issues.length && <p>No matching findings.</p>}
+      <div className="findings">
+        {issues.slice(0, limit).map((issue,i) => <Finding key={filter+i} issue={issue} data={data}/>)}
       </div>
+      {issues.length > limit && <button className="more" onClick={() => setLimit(limit + 6)}>More findings</button>}
     </section>
     <Sources data={data}/>
     <footer><div className="wrap">
-      <Brand/><p>{data.note} Hero image is illustrative.</p>
+      <Brand/><p>{data.note} Illustrations are conceptual.</p>
       <a href="#overview">Back to top <ArrowUp size={16}/></a>
     </div></footer>
   </>
