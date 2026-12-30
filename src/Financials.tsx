@@ -1,6 +1,6 @@
 import { lazy, Suspense, useState } from 'react'
-import { ChartSpline, Table2, TriangleAlert } from 'lucide-react'
-import { type Account, type Report, money, percent } from './display'
+import { ChartSpline, Table2, TriangleAlert, ChevronLeft, ChevronRight, FileText } from 'lucide-react'
+import { type Account, type Report, date, money, percent } from './display'
 import { yearLabel } from './normalize'
 
 const Charts = lazy(() => import('./Charts'))
@@ -42,11 +42,18 @@ function Table({ points }: { points: Point[] }) {
 
 export default function Financials({ data }: { data: Report }) {
   const [table, setTable] = useState(false)
-  const [offset, setOffset] = useState(0)
+  const [choice, setChoice] = useState<number | null>(null)
   if (!data.accounts.length) return <section className="wrap" id="financials">
     <h2>Financial <em>performance</em></h2><p className="mt-4">No usable accounts in these filings.</p>
   </section>
-  const { points, older } = pageOfYears(data, offset)
+  const first = data.accounts[0].year
+  const last = data.accounts[data.accounts.length - 1].year
+  const year = choice ?? last
+  const { points } = pageOfYears(data, Math.floor((last - year) / 12) * 12)
+  const point = points.find(p => p.label === yearLabel(year))!
+  const a = point.account
+  const margin = a?.marginPercent
+  const events = data.timeline.filter(f => f.year === year)
   const flags = points.filter(p => p.account?.unusual)
   const gaps = points.filter(p => !p.account)
   const { profitableYears, lossYears } = data.metrics
@@ -59,17 +66,43 @@ export default function Financials({ data }: { data: Report }) {
         <button aria-pressed={table} onClick={() => setTable(true)}><Table2/>Table</button>
       </div>
     </div>
-    <div className="figures panel">
-      <div><small>Revenue · FY {data.metrics.latest?.label}</small><strong>{money(data.metrics.latest?.revenueInr)}</strong>Before expenses</div>
-      <div><small>Reported profit</small><strong>{money(data.metrics.latest?.profitInr)}</strong>After expenses</div>
-      <div><small>Profit margin</small><strong>{percent(data.metrics.latest?.marginPercent)}</strong>Profit as a share of revenue</div>
+    <div className="snapshot panel">
+      <div className="fy-header">
+        <div className="selector">
+          <button disabled={year === first} aria-label="Previous financial year" onClick={() => setChoice(year - 1)}><ChevronLeft size={18}/></button>
+          <select value={year} aria-label="Financial year" onChange={e => setChoice(Number(e.target.value))}>
+            {Array.from({ length:last - first + 1 }, (_, i) =>
+              <option key={i} value={last-i}>FY {yearLabel(last-i)}</option>)}
+          </select>
+          <button disabled={year === last} aria-label="Next financial year" onClick={() => setChoice(year + 1)}><ChevronRight size={18}/></button>
+        </div>
+        <small>INR · 1 Cr = 1 crore = 100 lakh</small>
+      </div>
+      <div aria-live="polite" aria-atomic="true" key={year}>
+        {a ? <div className="figures">
+          <div><b>Revenue</b><strong>{money(a.revenueInr)}</strong>Income before expenses</div>
+          <div><b>Reported {(a.profitInr ?? 0) < 0 ? 'loss' : 'profit'}</b>
+            <strong className={(a.profitInr ?? 0) < 0 ? 'loss' : ''}>{money(a.profitInr)}</strong>
+            {a.profitInr == null ? 'No result supplied' : a.profitInr < 0 ? 'Expenses exceeded income' : 'Income left after expenses'}</div>
+          <div><b>Profit margin</b><strong>{percent(margin)}</strong>
+            {margin == null ? 'Requires profit and positive revenue' :
+              money(Math.abs(margin),true) + (margin < 0 ? ' lost' : ' kept') + ' per ₹100 in revenue'}</div>
+        </div> : <p className="empty-fy">{point.status} for FY {point.label}. Revenue, profit and margin are unavailable.</p>}
+        {a?.unusual && <a href="#data-quality" className="flag amber"><TriangleAlert size={16}/>Figures need verification. See Filing Explorer →</a>}
+        <div className="fy-events">
+          <FileText size={17}/>
+          <div>{events.slice(0, 5).map(f => <p key={f.index}>
+            <b>{f.revised ? 'Revised ' : ''}{f.form ?? 'Unknown form'}</b> · {f.id || 'No ID'} · {date(f.filed)}
+            {f.form === 'Accounts' && (a?.index === f.index ? ' · Used in figures' : ' · Reference only')}
+            {f.shareholders != null && ' · ' + f.shareholders + ' shareholders'}
+          </p>)}
+          {!events.length && <p>No filings identify this financial year.</p>}
+          {events.length > 5 && <a href="#filings" className="underline">Browse all source filings</a>}</div>
+        </div>
+      </div>
     </div>
-    {(offset > 0 || older) && <div className="flex gap-5 mb-4">
-      <button disabled={!older} onClick={() => setOffset(offset + 12)}>← Earlier years</button>
-      <button disabled={!offset} onClick={() => setOffset(offset - 12)}>Later years →</button>
-    </div>}
     {table ? <Table points={points}/> : <Suspense fallback={<p role="status">Loading charts…</p>}>
-      <Charts points={points}/>
+      <Charts points={points} selected={point.label}/>
     </Suspense>}
     <div className="notes">
       {firstProfit && <p>First reported profit · {money(firstProfit.profitInr)} in FY {firstProfit.label}</p>}
