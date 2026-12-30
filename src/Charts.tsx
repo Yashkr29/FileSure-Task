@@ -17,7 +17,7 @@ function Plot({ points, revenue }: { points: Point[], revenue: boolean }) {
     <YAxis width={42} tick={tick} tickLine={false} axisLine={false} tickCount={5}
       domain={['auto', 'auto']} tickFormatter={n => Number((n / unit).toPrecision(3)).toString()}/>
     <ReferenceLine y={0} stroke="#bcc8d7"/>
-    <Tooltip cursor={revenue ? { stroke:'#b3cafa' } : { fill:'#edf2fc' }} isAnimationActive={false}
+    <Tooltip filterNull={false} cursor={revenue ? { stroke:'#b3cafa' } : { fill:'#edf2fc' }} isAnimationActive={false}
       content={({active, label}) => {
         const p = points.find(point => point.label === label)
         if (!active || !p) return null

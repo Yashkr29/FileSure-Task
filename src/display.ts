@@ -8,7 +8,7 @@ export function money(value?: number | null, exact = false) {
   if (value == null) return 'Unavailable'
   const abs = Math.abs(value)
   const unit = exact ? 1 : abs >= 1e7 ? 1e7 : abs >= 1e5 ? 1e5 : 1
-  const suffix = unit === 1e7 ? ' Cr' : unit === 1e5 ? ' L' : ''
+  const suffix = unit === 1e7 ? ' Cr' : unit === 1e5 ? ' lakh' : ''
   return (value < 0 ? '−' : '') + '₹' + decimal.format(abs / unit) + suffix
 }
 

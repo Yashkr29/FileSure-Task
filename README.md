@@ -1,6 +1,15 @@
 # FileSure company story
 
-This first milestone processes the fictional company filings in `public/data/filings.json`. The React entry point displays a loading status, company name and counts. The dashboard comes later.
+The dashboard tells the story of the fictional company in `public/data/filings.json`. It uses React, TypeScript, Vite, Tailwind and Recharts. Fonts and the illustrative AI-generated warehouse image are served locally. No backend is required.
+
+## Explore the dashboard
+
+- Open a metric's question mark for a plain-language definition and exact rupee values. Cr means crore.
+- Switch between charts and the exact INR table. The amber markers identify values worth checking. Missing years stay blank.
+- Filter the timeline and expand a filing year to compare the submission dates with the financial years.
+- Expand a data quality finding to see the source records. Search all original filings by ID, form, year or date, or download the unchanged JSON.
+
+Replace the public JSON with a compatible file to explore another company. The hero illustration is static. Only use data intended for public access when publishing the site.
 
 ## Run locally
 

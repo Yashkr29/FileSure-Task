@@ -44,7 +44,7 @@ export default function Financials({ data }: { data: Report }) {
   const [table, setTable] = useState(false)
   const [offset, setOffset] = useState(0)
   if (!data.accounts.length) return <section className="wrap" id="financials">
-    <h2>Financial <em>performance</em></h2><p>No usable accounts in these filings.</p>
+    <h2>Financial <em>performance</em></h2><p className="mt-4">No usable accounts in these filings.</p>
   </section>
   const { points, older } = pageOfYears(data, offset)
   const flags = points.filter(p => p.account?.unusual)

@@ -53,8 +53,10 @@ function Story({ data }: { data: Report }) {
     <div className="story panel">
       <BookOpen size={24}/>
       <h3>In <em>brief</em></h3>
-      {first && <p>In FY {first.label}, the first year with accounts, the company reported {money(first.revenueInr)} in revenue{first.profitInr == null ? '' :
-        ' and a ' + (first.profitInr < 0 ? 'loss' : 'profit') + ' of ' + money(Math.abs(first.profitInr))}.</p>}
+      {first && <p>Accounts begin in FY {first.label}.
+        {first.revenueInr != null && ' Revenue was ' + money(first.revenueInr) + '.'}
+        {first.profitInr != null && (first.profitInr === 0 ? ' The company broke even.' :
+          ' The company reported a ' + (first.profitInr < 0 ? 'loss' : 'profit') + ' of ' + money(Math.abs(first.profitInr)) + '.')}</p>}
       {profit && profit !== first && <p>The first reported profit came in FY {profit.label}.</p>}
       {latest && latest !== first && latest.revenueInr != null && <p>In FY {latest.label}, revenue reached {money(latest.revenueInr)}.{latest.unusual && ' This figure needs review.'}</p>}
       {!first && <p>No financial accounts available.</p>}
@@ -66,12 +68,19 @@ function Story({ data }: { data: Report }) {
   </aside>
 }
 
-function Year({ year, entries, review }: {year:string, entries:Filing[], review:Set<number>}) {
+function headline(f: Filing, selected: Map<number, string>) {
+  return selected.get(f.index) ?? describe(f)
+}
+
+function Year({ year, entries, review, selected }: {
+  year:string, entries:Filing[], review:Set<number>, selected:Map<number, string>
+}) {
   const [limit, setLimit] = useState(15)
-  const lead = entries.find(f => f.revised) ?? entries.find(f => f.form !== 'Accounts' && f.form !== 'Annual return') ?? entries[0]
+  const lead = entries.find(f => f.revised) ?? entries.find(f => f.form === 'Director joined')
+    ?? entries.find(f => f.form !== 'Accounts' && f.form !== 'Annual return') ?? entries[0]
   return <details className="year">
     <summary>
-      <b>{year}</b><span>{describe(lead)}
+      <b>{year}</b><span>{headline(lead, selected)}
       {entries.length > 1 && <small> +{entries.length - 1} more</small>}</span>
       <ChevronDown/>
     </summary>
@@ -97,6 +106,16 @@ export default function Timeline({ data }: { data: Report }) {
     groups.set(year, entries)
   }
   const review = new Set(data.issues.filter(i => i.code !== 'duplicate').flatMap(i => i.rows))
+  const selected = new Map<number, string>()
+  const firstProfit = data.accounts.find(a => (a.profitInr ?? 0) > 0)
+  for (const a of data.accounts) {
+    const fy = ' · FY ' + a.label
+    if (a.unusual) selected.set(a.index, 'Unusual figures reported' + fy)
+    else if (a.revised) selected.set(a.index, 'Revised accounts' + fy)
+    else if (a === firstProfit) selected.set(a.index, 'First reported profit of ' + money(a.profitInr) + fy)
+    else if (a.profitInr != null && a.profitInr < 0) selected.set(a.index, money(-a.profitInr) + ' loss' + fy)
+    else if (a.revenueInr != null) selected.set(a.index, money(a.revenueInr) + ' in revenue' + fy)
+  }
   return <section className="wrap" id="timeline">
     <div className="section-head">
       <h2>Company <em>timeline</em></h2>
@@ -112,7 +131,7 @@ export default function Timeline({ data }: { data: Report }) {
       <div className="years panel">
         <small>By filing date · Select a year to see its filings</small>
         {[...groups].slice(0, limit).map(([year, entries]) =>
-          <Year key={filter + year} year={year} entries={entries} review={review}/>)}
+          <Year key={filter + year} year={year} entries={entries} review={review} selected={selected}/>)}
         {groups.size === 0 && <p>No matching filings.</p>}
         {groups.size > limit && <button className="more" onClick={() => setLimit(limit + 12)}>Show more years</button>}
       </div>

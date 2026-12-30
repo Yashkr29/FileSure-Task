@@ -104,7 +104,7 @@ export default function Records({ data }: { data: Report }) {
   return <>
     <section className="wrap" id="data-quality">
       <div className="section-head"><h2>Data <em>quality</em></h2>
-        <small>All amounts converted to INR · 1 crore = 100 lakh</small>
+        <small>INR amounts · 1 Cr = 1 crore = 100 lakh</small>
       </div>
       <div className="panel list">
         {!data.issues.length && <p className="py-5">No issues detected in the supplied records.</p>}
