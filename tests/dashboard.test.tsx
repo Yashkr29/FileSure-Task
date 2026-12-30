@@ -2,6 +2,7 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { readFileSync } from 'node:fs'
 import { expect, it } from 'vitest'
 import Overview from '../src/Overview'
+import Financials from '../src/Financials'
 import Timeline from '../src/Timeline'
 import Records from '../src/Records'
 import { processFilings } from '../src/processFilings'
@@ -12,6 +13,7 @@ function render(input: unknown) {
   return renderToStaticMarkup(<>
     <Overview data={data}/>
     <Timeline data={data}/>
+    <Financials data={data}/>
     <Records data={data}/>
   </>)
 }

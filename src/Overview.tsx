@@ -1,76 +1,74 @@
-import { useState } from 'react'
-import { ArrowUpRight, CalendarDays, ChartNoAxesCombined, CircleHelp, FileStack, Layers, Landmark, Menu, Percent, Wallet, X, type LucideIcon } from 'lucide-react'
-import { date, money, percent, type Report } from './display'
+import { useRef, useState } from 'react'
+import { ArrowRight, ArrowUpRight, ChartNoAxesCombined, Menu, Plus, X } from 'lucide-react'
+import { date, money, type Report } from './display'
 
 export function Brand() {
-  return <a className="brand" href="#overview"><Layers size={29} strokeWidth={2.6}/>FileSure</a>
+  return <a className="brand" href="#overview"><img width="33" height="35" src="/mark.svg" alt=""/>FileSure</a>
 }
 
 function Header() {
   const [open, setOpen] = useState(false)
+  const menu = useRef<HTMLButtonElement>(null)
   return <header className="wrap flex items-center justify-between" onKeyDown={e => {
-    if (e.key === 'Escape') setOpen(false)
-  }}>
+    if (e.key === 'Escape' && open) { setOpen(false); menu.current?.focus() }
+  }} onBlur={e => { if (!e.currentTarget.contains(e.relatedTarget)) setOpen(false) }}>
     <Brand/>
-    <nav className={open ? 'open' : ''} aria-label="Sections" onClick={() => setOpen(false)}>
-      {['Overview', 'Financials', 'Timeline', 'Data quality'].map(label =>
-        <a key={label} href={'#' + label.toLowerCase().replace(' ', '-')}>{label}</a>)}
-    </nav>
-    <a className="pill filings-link" href="#filings" onClick={() => setOpen(false)}>View filings <ArrowUpRight size={17}/></a>
-    <button className="menu" aria-label="Toggle menu" aria-expanded={open} onClick={() => setOpen(!open)}>
+    <button ref={menu} className="menu" aria-label="Toggle navigation" aria-controls="navigation"
+      aria-expanded={open} onClick={() => setOpen(!open)}>
       {open ? <X/> : <Menu/>}
     </button>
+    <nav id="navigation" className={open ? 'open' : ''} aria-label="Sections" onClick={() => setOpen(false)}>
+      <a href="#overview">Overview</a>
+      <a href="#timeline">Journey</a>
+      <a href="#financials">Financials</a>
+      <a href="#data-quality">Filing Explorer</a>
+    </nav>
+    <a className="pill filings-link" href="#filings" onClick={() => setOpen(false)}>View filings <ArrowUpRight size={17}/></a>
   </header>
 }
 
-function Metric({ icon: Icon, label, value, period, help }: {
-  icon: LucideIcon, label: string, value: string, period: string, help: string
-}) {
-  const [active, setActive] = useState(false)
-  return <article className="metric panel">
-    <div className="flex items-center gap-2.5">
-      <span className="symbol"><Icon size={19}/></span>
-      <h2>{label}</h2>
-      <button aria-expanded={active} aria-label={'Explain ' + label} className="explain"
-        onClick={() => setActive(!active)} onBlur={() => setActive(false)}
-        onKeyDown={e => { if (e.key === 'Escape') setActive(false) }}>
-        <CircleHelp size={16}/>
-      </button>
-    </div>
-    {active && <p className="hint">{help}</p>}
-    <strong className={value.length > 14 ? 'long' : ''}>{value}</strong>
-    <small>{period}</small>
-  </article>
+function Model({ data }: { data: Report }) {
+  const [active, setActive] = useState<number | null>(null)
+  const start = data.timeline.find(f => f.form === 'Incorporation' && !f.conflict)
+  const allotment = data.timeline.find(f => f.form === 'Share allotment' && !f.conflict)
+  const facts = [
+    start && ['Incorporation', date(start.filed), 'Initial capital · ' + money(start.capitalInr)],
+    allotment && ['Share allotment', date(allotment.filed), 'Amount raised · ' + money(allotment.raisedInr)],
+  ]
+  return <figure className="model" onKeyDown={e => { if (e.key === 'Escape') setActive(null) }}>
+    <img src="/packaging.webp" width="1350" height="900" fetchPriority="high"
+      alt="Concept model of a packaging factory with cartons, a conveyor and a truck"/>
+    {facts.map((fact,i) => fact && <button key={i} type="button" className={'pin pin-' + i}
+      aria-expanded={active === i} aria-label={fact[0]} onBlur={() => setActive(null)}
+      onClick={() => setActive(active === i ? null : i)}>
+      <Plus size={19} strokeWidth={2.8}/>
+      {active === i && <span role="status"><b>{fact[0]}</b>{fact[1]}<br/>{fact[2]}</span>}
+    </button>)}
+    <figcaption>Concept illustration</figcaption>
+  </figure>
 }
 
 export default function Overview({ data }: { data: Report }) {
   const { latest, initialCapitalInr } = data.metrics
-  const incorporated = data.timeline.find(f => f.form === 'Incorporation' && f.filed && !f.conflict)
+  const start = data.timeline.find(f => f.form === 'Incorporation' && f.filed && !f.conflict)
   const name = data.company || 'Company overview'
   const suffix = name.match(/\s+(private limited)$/i)?.[1]
-  const period = latest ? 'FY ' + latest.label + (latest.unusual ? ' · Check figures' : '') : 'No accounts'
-  return <>
-    <div className="hero" id="overview">
-      <Header/>
-      <div className="wrap intro">
-        <div className="eyebrow">Company overview</div>
+  return <div className="hero" id="overview">
+    <Header/>
+    <div className="wrap intro">
+      <div className="copy">
+        <div className="eyebrow">Company story <span>·</span> {data.uniqueIds} unique filing IDs</div>
         <h1>{suffix ? <>{name.slice(0, -suffix.length)}<em>{suffix}</em></> : name}</h1>
-        <div className="metadata flex flex-wrap items-center">
-          {incorporated && <span><CalendarDays/>Incorporated {date(incorporated.filed)}</span>}
-          <a href="#filings"><FileStack/>{data.uniqueIds} unique filing IDs</a>
+        <p>{start && initialCapitalInr != null && <>The company started in {start.filed!.slice(0,4)} with <b>{money(initialCapitalInr)}</b> in capital. </>}
+          {latest?.revenueInr != null ? <>In FY {latest.label}, it reported <b>{money(latest.revenueInr)}</b> in revenue{latest.profitInr != null &&
+            <> and {latest.profitInr < 0 ? 'a loss of ' : ''}<b>{money(Math.abs(latest.profitInr))}</b>{latest.profitInr >= 0 && ' in profit'}</>}.{latest.unusual && ' These figures need verification.'}</> :
+            latest ? 'Latest revenue unavailable.' : 'No accounts available.'}</p>
+        <div className="actions flex items-center flex-wrap">
+          <a className="pill" href="#timeline">Explore journey <ArrowRight size={18}/></a>
+          <a className="link" href="#financials"><ChartNoAxesCombined size={19}/>View financials</a>
         </div>
       </div>
+      <Model data={data}/>
     </div>
-    <div className="wrap cards grid grid-cols-2 lg:grid-cols-4">
-      <Metric label="Revenue" icon={ChartNoAxesCombined} value={money(latest?.revenueInr)}
-        period={period} help={'Revenue is income before expenses. Reported amount in rupees — ' + money(latest?.revenueInr, true)}/>
-      <Metric label="Reported profit" icon={Wallet} value={money(latest?.profitInr)}
-        period={period} help={'What remained after expenses. A negative amount means a loss. Reported amount — ' + money(latest?.profitInr, true)}/>
-      <Metric label="Profit margin" icon={Percent} value={percent(latest?.marginPercent)}
-        period={period} help={latest?.marginPercent == null ? 'Requires profit and positive revenue.' :
-          'For every ₹100 of revenue, the company reported ' + money(Math.abs(latest.marginPercent), true) + (latest.marginPercent < 0 ? ' in losses.' : ' in profit.')}/>
-      <Metric label="Initial capital" icon={Landmark} value={money(initialCapitalInr)}
-        period="At incorporation" help={'Capital listed when the company was formed — ' + money(initialCapitalInr, true)}/>
-    </div>
-  </>
+  </div>
 }

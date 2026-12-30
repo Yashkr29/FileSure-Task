@@ -58,6 +58,11 @@ export default function Financials({ data }: { data: Report }) {
         <button aria-pressed={table} onClick={() => setTable(true)}><Table2/>Table</button>
       </div>
     </div>
+    <div className="figures panel">
+      <div><small>Revenue · FY {data.metrics.latest?.label}</small><strong>{money(data.metrics.latest?.revenueInr)}</strong>Before expenses</div>
+      <div><small>Reported profit</small><strong>{money(data.metrics.latest?.profitInr)}</strong>After expenses</div>
+      <div><small>Profit margin</small><strong>{percent(data.metrics.latest?.marginPercent)}</strong>Profit as a share of revenue</div>
+    </div>
     {(offset > 0 || older) && <div className="flex gap-5 mb-4">
       <button disabled={!older} onClick={() => setOffset(offset + 12)}>← Earlier years</button>
       <button disabled={!offset} onClick={() => setOffset(offset - 12)}>Later years →</button>

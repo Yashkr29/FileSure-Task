@@ -15,8 +15,8 @@ function start() {
     document.title = (data.company || 'Company story') + ' | FileSure'
     root.render(<main>
       <Overview data={data}/>
-      <Financials data={data}/>
       <Timeline data={data}/>
+      <Financials data={data}/>
       <Records data={data}/>
     </main>)
   }).catch((error: unknown) => {
