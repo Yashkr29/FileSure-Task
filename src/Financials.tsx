@@ -50,6 +50,7 @@ export default function Financials({ data }: { data: Report }) {
   const flags = points.filter(p => p.account?.unusual)
   const gaps = points.filter(p => !p.account)
   const { profitableYears, lossYears } = data.metrics
+  const firstProfit = data.accounts.find(a => (a.profitInr ?? 0) > 0)
   return <section className="wrap" id="financials">
     <div className="section-head">
       <h2>Financial <em>performance</em></h2>
@@ -71,6 +72,7 @@ export default function Financials({ data }: { data: Report }) {
       <Charts points={points}/>
     </Suspense>}
     <div className="notes">
+      {firstProfit && <p>First reported profit · {money(firstProfit.profitInr)} in FY {firstProfit.label}</p>}
       {(profitableYears + lossYears > 0) && <p>Across all accounts, the company reported a profit in <b>{profitableYears} {profitableYears === 1 ? 'year' : 'years'}</b> and a loss in <b>{lossYears} {lossYears === 1 ? 'year' : 'years'}</b>.</p>}
       {gaps.map(p => <p key={p.label}>{p.status} for FY {p.label}. The gap does not mean zero.</p>)}
       {flags.map(p => <a href="#data-quality" className="amber" key={p.label}><TriangleAlert size={16}/>

@@ -1,7 +1,9 @@
-import { useState } from 'react'
-import { ChevronDown, Users, BookOpen, UserRound } from 'lucide-react'
+import { useMemo, useState } from 'react'
+import { ArrowLeft, ArrowRight, ChevronDown, Users, Check, UserRound } from 'lucide-react'
 import { date, money, type Report } from './display'
 import { yearLabel, type Filing } from './normalize'
+
+import { buildJourney } from './journey'
 
 const categories = {
   'All events': [],
@@ -38,7 +40,7 @@ function details(f: Filing) {
   }
 }
 
-function Story({ data }: { data: Report }) {
+function People({ data }: { data: Report }) {
   const directors = new Set<string>()
   for (const f of data.timeline) {
     if (!f.filed || f.conflict) continue
@@ -46,25 +48,10 @@ function Story({ data }: { data: Report }) {
     if (f.name && f.form === 'Director joined') directors.add(f.name)
     if (f.name && f.form === 'Director left') directors.delete(f.name)
   }
-  const { latest, shareholders, shareholderYear } = data.metrics
-  const first = data.accounts[0]
-  const profit = data.accounts.find(a => (a.profitInr ?? 0) > 0)
-  return <aside>
-    <div className="story panel">
-      <BookOpen size={24}/>
-      <h3>In <em>brief</em></h3>
-      {first && <p>Accounts begin in FY {first.label}.
-        {first.revenueInr != null && ' Revenue was ' + money(first.revenueInr) + '.'}
-        {first.profitInr != null && (first.profitInr === 0 ? ' The company broke even.' :
-          ' The company reported a ' + (first.profitInr < 0 ? 'loss' : 'profit') + ' of ' + money(Math.abs(first.profitInr)) + '.')}</p>}
-      {profit && profit !== first && <p>The first reported profit came in FY {profit.label}.</p>}
-      {latest && latest !== first && latest.revenueInr != null && <p>In FY {latest.label}, revenue reached {money(latest.revenueInr)}.{latest.unusual && ' This figure needs review.'}</p>}
-      {!first && <p>No financial accounts available.</p>}
-    </div>
-    <div className="people panel">
+  const { shareholders, shareholderYear } = data.metrics
+  return <aside className="people panel">
       <div><UserRound/><div><small>Directors in the latest available records</small><b>{[...directors].join(', ') || 'Unavailable'}</b></div></div>
       <div><Users/><div><small>Shareholders {shareholderYear && '· FY ' + shareholderYear}</small><b>{shareholders ?? 'Unavailable'}</b></div></div>
-    </div>
   </aside>
 }
 
@@ -93,12 +80,12 @@ function Year({ year, entries, review, selected }: {
   </details>
 }
 
-export default function Timeline({ data }: { data: Report }) {
+function Years({ data, entries }: { data: Report, entries:Filing[] }) {
   const [filter, setFilter] = useState<keyof typeof categories>('All events')
   const [limit, setLimit] = useState(12)
   const forms: string[] = categories[filter]
   const groups = new Map<string, Filing[]>()
-  for (const f of data.timeline) {
+  for (const f of entries) {
     if (forms.length && !forms.includes(f.form ?? '')) continue
     const year = f.filed?.slice(0, 4) ?? 'Undated'
     const entries = groups.get(year) ?? []
@@ -116,9 +103,9 @@ export default function Timeline({ data }: { data: Report }) {
     else if (a.profitInr != null && a.profitInr < 0) selected.set(a.index, money(-a.profitInr) + ' loss' + fy)
     else if (a.revenueInr != null) selected.set(a.index, money(a.revenueInr) + ' in revenue' + fy)
   }
-  return <section className="wrap" id="timeline">
-    <div className="section-head">
-      <h2>Company <em>timeline</em></h2>
+  return <div className="years panel">
+    <div className="year-head">
+      <b>Filing milestones</b>
       <select aria-label="Filter timeline" value={filter} onChange={e => {
         setFilter(e.target.value as keyof typeof categories)
         setLimit(12)
@@ -126,15 +113,66 @@ export default function Timeline({ data }: { data: Report }) {
         {Object.keys(categories).map(c => <option key={c}>{c}</option>)}
       </select>
     </div>
-    <div className="journey grid gap-5">
-      <Story data={data}/>
-      <div className="years panel">
         <small>By filing date · Select a year to see its filings</small>
         {[...groups].slice(0, limit).map(([year, entries]) =>
           <Year key={filter + year} year={year} entries={entries} review={review} selected={selected}/>)}
         {groups.size === 0 && <p>No matching filings.</p>}
         {groups.size > limit && <button className="more" onClick={() => setLimit(limit + 12)}>Show more years</button>}
       </div>
+}
+export default function Timeline({ data }: { data: Report }) {
+  const chapters = useMemo(() => buildJourney(data), [data])
+  const [current, setCurrent] = useState(0)
+  const [visited, setVisited] = useState([0])
+  const [all, setAll] = useState(false)
+  const chapter = chapters[current]
+  function visit(index: number) {
+    setCurrent(index)
+    setVisited(prev => prev.includes(index) ? prev : [...prev, index])
+    setAll(false)
+  }
+  return <section className="wrap" id="timeline">
+    <div className="section-head">
+      <h2>The Company <em>Journey</em></h2>
+      {chapter && <div className="progress">
+        <span aria-live="polite">{visited.length} of {chapters.length} chapters explored</span>
+        <progress value={visited.length} max={chapters.length} aria-label="Chapters explored"/>
+      </div>}
     </div>
+    {chapter && <div className="chapters" role="group" aria-label="Choose a chapter">
+      {chapters.map((item, i) => <button key={item.icon} className={'chapter tone-' + item.icon}
+        aria-pressed={i === current} aria-controls="story" onClick={() => visit(i)}>
+        <span className="chapter-number">Chapter 0{i + 1}</span>
+        <img src={'/chapter-' + item.icon + '.webp'} width="130" height="130" alt=""/>
+        <strong>{item.title}</strong>
+        <span className="dates">{item.years}</span>
+        <span className="chapter-mark">{visited.includes(i) ? <Check size={16} aria-label="Explored"/> : <ArrowRight size={16}/>}</span>
+      </button>)}
+    </div>}
+    <div id="story" className="journey grid gap-5">
+      <div>
+        <article className="story panel">
+          <div key={current} aria-live="polite">
+            <small>{chapter ? chapter.years + ' · Filing years' : 'Filing years unavailable'}</small>
+            <h3>{chapter?.title ?? 'No dated milestones'}</h3>
+            <p>{chapter?.story}</p>
+            {!data.accounts.length && <p>No financial accounts available.</p>}
+          </div>
+          {chapters.length > 1 && <div className="story-buttons">
+            <button disabled={!current} onClick={() => visit(current - 1)}><ArrowLeft size={16}/> Previous</button>
+            {current < chapters.length - 1 ?
+              <button onClick={() => visit(current + 1)}>Next chapter <ArrowRight size={16}/></button>
+              : <a href="#financials">Financials <ArrowRight size={16}/></a>}
+          </div>}
+        </article>
+      </div>
+      <div className="milestones">
+        <Years key={all ? 'all' : current} entries={all || !chapter ? data.timeline : chapter.events} data={data}/>
+        {chapter && <button className="all-years" onClick={() => setAll(!all)} aria-pressed={all}>
+          {all ? 'Return to chapter' : 'View all filing years'} <ChevronDown size={16}/>
+        </button>}
+      </div>
+    </div>
+    <People data={data}/>
   </section>
 }
